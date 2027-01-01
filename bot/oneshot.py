@@ -14,7 +14,7 @@ load_dotenv()
 from telegram import Bot  # noqa: E402
 
 from bot.auth import allowed_chat_id  # noqa: E402
-from bot import monitor, trend_job  # noqa: E402
+from bot import core_plan_job, monitor, trend_job  # noqa: E402
 from bot.report import send_report, send_result  # noqa: E402
 from core import data, settings, tracker  # noqa: E402
 
@@ -27,14 +27,18 @@ async def main(mode: str) -> None:
     chat_id = allowed_chat_id()
     if not token or chat_id is None:
         sys.exit("TELEGRAM_BOT_TOKEN ve ALLOWED_CHAT_ID gerekli.")
+    quiet = not settings.get("main_alerts")
     try:
         async with Bot(token) as bot:
             if mode == "trend":
                 # günlük kapanıştan sonra: trend kırılımı sinyalleri + açık trend pozisyonlarının stopları
-                await trend_job.run(bot, chat_id)
+                try:
+                    await trend_job.run(bot, chat_id)
+                finally:  # biri hata verse de diğeri çalışsın
+                    await core_plan_job.run(bot, chat_id)
             elif mode == "monitor":
                 # raporlar arası: sadece işlem olayları (doldu, TP1, stop, süre) — tarama yok
-                await monitor.check(bot, chat_id, settings.all_settings())
+                await monitor.check(bot, chat_id, settings.all_settings(), quiet=quiet)
             elif mode == "results":
                 # akşam çalışması: her gün günlük, cumartesi haftalık, ayın son günü aylık
                 for period in tracker.due_periods():
@@ -42,7 +46,7 @@ async def main(mode: str) -> None:
             elif mode in ("daily", "weekly", "monthly"):
                 await send_result(bot, chat_id, mode)
             else:
-                await send_report(bot, chat_id, title="Otomatik Rapor")
+                await send_report(bot, chat_id, title="Otomatik Rapor", quiet=quiet)
     finally:
         await data.close()
 

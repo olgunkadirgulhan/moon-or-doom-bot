@@ -34,6 +34,8 @@ DEFAULTS = {
     "top_n": 10,
     "universe_size": 40,
     "alerts": False,
+    # 02.01.2027 canlıda 21 işlem, ort. −0.355R → ana sistem Telegram'a yazmaz, sadece kayıt tutar
+    "main_alerts": False,
     "charts": False,
     # onchain 0: sadece veri toplanır (tracking/predictions.csv onchain sütunu); tahmin gücü ölçülünce ağırlık verilir
     "weights": {"trend": 25, "proximity": 25, "rsi": 15, "confluence": 15, "onchain": 0},

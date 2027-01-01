@@ -111,8 +111,8 @@ def _event_msg(p: dict, event: str, ts: int, cfg: dict) -> str:
     return f"{body[0]} {head}\n{html.escape(body[1])}"
 
 
-async def check(bot: Bot, chat_id: int, cfg: dict) -> list[dict]:
-    """Yeni olayları bildirir, güncel durumları döner."""
+async def check(bot: Bot, chat_id: int, cfg: dict, quiet: bool = False) -> list[dict]:
+    """Yeni olayları bildirir (quiet: sadece kaydeder), güncel durumları döner."""
     now = int(time.time())
     pos = await positions(cfg, now)
     state = _load_state()
@@ -127,7 +127,7 @@ async def check(bot: Bot, chat_id: int, cfg: dict) -> list[dict]:
     cutoff = now - 14 * 86400
     state = {k: v for k, v in state.items() if int(k.split("|")[0]) >= cutoff}
     _save_state(state)
-    for m in msgs:
+    for m in [] if quiet else msgs:
         await bot.send_message(chat_id, m, parse_mode=ParseMode.HTML)
     return pos
 

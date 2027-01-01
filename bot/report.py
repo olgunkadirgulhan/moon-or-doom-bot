@@ -48,12 +48,14 @@ async def send_charts(bot: Bot, chat_id: int, results: list[dict], ranks: list[i
             await bot.send_media_group(chat_id, chunk, write_timeout=SEND_TIMEOUT)
 
 
-async def send_report(bot: Bot, chat_id: int, title: str = "Sinyal Özeti") -> None:
-    """Sıra: işlem olayları (doldu/TP1/stop…) → özet → yeni adaylar → tablolar (sadece table_hours'ta)."""
+async def send_report(bot: Bot, chat_id: int, title: str = "Sinyal Özeti",
+                      quiet: bool = False) -> None:
+    """Sıra: işlem olayları (doldu/TP1/stop…) → özet → yeni adaylar → tablolar (sadece table_hours'ta).
+    quiet: tarama ve kayıt yapılır, Telegram'a mesaj gitmez."""
     cfg = settings.all_settings()
     await set_calc_menu(bot, chat_id, cfg)
     try:
-        pos = await monitor.check(bot, chat_id, cfg)
+        pos = await monitor.check(bot, chat_id, cfg, quiet=quiet)
     except Exception:  # noqa: BLE001 — takip hatası raporu durdurmasın
         log.exception("pozisyon takibi hatası")
         pos = []
@@ -77,6 +79,9 @@ async def send_report(bot: Bot, chat_id: int, title: str = "Sinyal Özeti") -> N
     for c in cands:
         c["candidate"] = True
     tracker.record(everything, cfg["entry_mode"])
+    if quiet:
+        log.info("sessiz rapor: %d kayıt, %d aday", len(everything), len(cands))
+        return
 
     await send_summary(bot, chat_id, cfg, regs, pos, cands, title)
     try:
